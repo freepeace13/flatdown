@@ -1,0 +1,19 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Freepeace13\Flatdown\Inline;
+
+final class UrlLinkifier implements InlineTransformer
+{
+    private const PATTERN = '/\bhttps?:\/\/[^\s<>()]+[^\s<>().,;:!?]/i';
+
+    public function transform(string $text): string
+    {
+        return preg_replace_callback(
+            self::PATTERN,
+            static fn (array $matches): string => '[' . $matches[0] . '](' . $matches[0] . ')',
+            $text
+        );
+    }
+}
