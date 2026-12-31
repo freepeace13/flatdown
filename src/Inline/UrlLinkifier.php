@@ -6,7 +6,15 @@ namespace Freepeace13\Flatdown\Inline;
 
 final class UrlLinkifier implements InlineTransformer
 {
-    private const PATTERN = '/\bhttps?:\/\/[^\s<>()]+[^\s<>().,;:!?]/i';
+    /**
+     * Brackets belong to the URL only when balanced, as in /wiki/Foo_(bar);
+     * quotes and trailing punctuation never do.
+     */
+    private const PATTERN = '~\bhttps?://'
+        . '(?:[^\s<>()\[\]"“”„«»]'
+        . '|\([^\s<>()\[\]"“”„«»]*\)'
+        . '|\[[^\s<>()\[\]"“”„«»]*\])+'
+        . '(?<![.,;:!?\'’])~iu';
 
     public function transform(string $text): string
     {
@@ -14,6 +22,6 @@ final class UrlLinkifier implements InlineTransformer
             self::PATTERN,
             static fn (array $matches): string => '[' . $matches[0] . '](' . $matches[0] . ')',
             $text
-        );
+        ) ?? $text;
     }
 }

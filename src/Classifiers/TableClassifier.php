@@ -24,7 +24,7 @@ final class TableClassifier implements BlockClassifier
         }
 
         $rows = array_map(
-            static fn (string $line): array => preg_split('/\s{2,}/', $line),
+            static fn (string $line): array => preg_split('/\s{2,}/', $line) ?: [$line],
             $lines
         );
 
@@ -40,15 +40,19 @@ final class TableClassifier implements BlockClassifier
             }
         }
 
-        $renderRow = fn (array $cells): string => '| ' . implode(' | ', array_map(
+        $header = $this->renderRow($rows[0]);
+        $separator = '| ' . implode(' | ', array_fill(0, $columnCount, '---')) . ' |';
+        $body = array_map($this->renderRow(...), array_slice($rows, 1));
+
+        return implode("\n", [$header, $separator, ...$body]);
+    }
+
+    /** @param string[] $cells */
+    private function renderRow(array $cells): string
+    {
+        return '| ' . implode(' | ', array_map(
             fn (string $cell): string => str_replace('|', '\\|', $this->inline->format($cell)),
             $cells
         )) . ' |';
-
-        $header = $renderRow($rows[0]);
-        $separator = '| ' . implode(' | ', array_fill(0, $columnCount, '---')) . ' |';
-        $body = array_map($renderRow, array_slice($rows, 1));
-
-        return implode("\n", [$header, $separator, ...$body]);
     }
 }

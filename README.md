@@ -1,24 +1,48 @@
 # flatdown
 
-Turn flat, positionless text into structured Markdown by inferring headings,
-lists, and tables from line shape — spacing, casing, punctuation, and
-indentation-free bullet/number markers.
+[![tests](https://github.com/freepeace13/flatdown/actions/workflows/tests.yml/badge.svg)](https://github.com/freepeace13/flatdown/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-## Why
+Turn flat, positionless text into structured Markdown.
 
-PDF and similar text extractors give you a flat string with no real semantic
-structure: no font sizes, no bounding boxes, no indentation levels. flatdown
-recovers plausible Markdown structure from that flat text using a chain of
-small, independently swappable heuristics.
+PDF and similar text extractors often give you a plain string: no font sizes, no
+bounding boxes, no indentation. flatdown infers headings, lists and tables from
+what is left, which is casing, punctuation, spacing and list markers.
 
-## What it does not do
+**Input**
 
-- **Extract text from a file.** flatdown has zero dependency on any PDF/DOCX
-  parsing library. Bring your own already-extracted text.
-- **Assemble multi-page documents.** If you have multiple pages of text, call
-  `format()` once per page and join the results yourself.
-- **Integrate with any framework.** This is a plain Composer library usable
-  from any PHP 8.1+ codebase — no service providers, no config files.
+```text
+QUARTERLY REPORT
+Revenue grew in every region. Details are at
+https://example.com/q3.
+
+Next steps:
+• Hire two engineers
+• Open the Cebu office
+by the end of March
+
+Region      Revenue
+North       1200
+South       950
+```
+
+**Output**
+
+```markdown
+## QUARTERLY REPORT
+
+Revenue grew in every region. Details are at [https://example.com/q3](https://example.com/q3).
+
+Next steps:
+
+- Hire two engineers
+- Open the Cebu office by the end of March
+
+| Region | Revenue |
+| --- | --- |
+| North | 1200 |
+| South | 950 |
+```
 
 ## Install
 
@@ -26,66 +50,69 @@ small, independently swappable heuristics.
 composer require freepeace13/flatdown
 ```
 
+Requires PHP 8.1+ with `mbstring`. There are no other runtime dependencies.
+
 ## Usage
 
 ```php
 use Freepeace13\Flatdown\MarkdownFormatter;
 
-$formatter = MarkdownFormatter::default();
-$markdown = $formatter->format($extractedPageText);
+$markdown = MarkdownFormatter::default()->format($extractedText);
 ```
 
-### Customizing the classifier chain
-
-Splice a domain-specific classifier ahead of the defaults:
+flatdown does not read files. Extract the text first, for example with
+`pdftotext`, whose `-layout` option keeps the column spacing that table
+detection needs:
 
 ```php
-use Freepeace13\Flatdown\MarkdownFormatter;
+$text = shell_exec('pdftotext -layout ' . escapeshellarg($path) . ' -');
+$markdown = MarkdownFormatter::default()->format((string) $text);
+```
 
+Form feeds between pages are treated as block breaks, so a whole document can be
+formatted in one call.
+
+## How it works
+
+Text is normalized and split into blocks on blank lines. Each block goes to the
+first classifier that recognizes it:
+
+| Order | Classifier | Recognizes |
+| --- | --- | --- |
+| 1 | `HeadingClassifier` | A short unpunctuated line on its own, or an ALL-CAPS or Title Case line running into body text |
+| 2 | `BulletListClassifier` | `•` `●` `▪` `-` `*` items, including wrapped lines and nested numbers |
+| 3 | `NumberedListClassifier` | `1.` and `1)` items, including wrapped lines and nested bullets |
+| 4 | `TableClassifier` | Lines that all split into the same number of space-aligned columns |
+| 5 | `ParagraphClassifier` | Everything else |
+
+Bare URLs are turned into links along the way, and HTML is escaped.
+
+These are guesses from line shape, so some input will be misread. See
+[the heuristics](docs/heuristics.md) for the exact rules and known limitations.
+
+**Untrusted input:** HTML in the source text is escaped, so tags show up as
+literal text. Markdown syntax is not, including links such as
+`[x](javascript:...)`, so have your Markdown renderer block unsafe links.
+
+## Extending
+
+Put your own classifier ahead of the defaults to handle domain-specific blocks:
+
+```php
 $formatter = new MarkdownFormatter([
-    new SkillsSectionClassifier(),
+    new NoteClassifier(),
     ...MarkdownFormatter::defaultClassifiers(),
 ]);
 ```
 
-`MarkdownFormatter::default()` builds the standard chain for drop-in use.
-`MarkdownFormatter::defaultClassifiers()` returns that same chain as an array
-so you can splice your own classifiers into it rather than rebuilding it.
+[Extending flatdown](docs/extending.md) covers writing classifiers and inline
+transformers, with working examples.
 
-## How it works
+## Contributing
 
-```
-format(string $text): string
-  1. TextNormalizer::normalize($text)   -- fixed preprocessing
-  2. BlockSplitter::split($normalized)  -- split on blank lines
-  3. foreach Block -> BlockRenderer::render($block)
-  4. join non-empty rendered blocks with "\n\n"
-```
-
-Each `Block` is tried against an ordered list of `BlockClassifier`s — first
-match wins:
-
-1. `HeadingClassifier` — single-line heading-shaped blocks, and headings
-   that run directly into body text with no blank line (ALL-CAPS or Title
-   Case).
-2. `BulletListClassifier` — Unicode glyph (`•●▪`) or ASCII (`-`/`*`)
-   bullets, with leading context and wrapped continuation lines.
-3. `NumberedListClassifier` — `1.` / `1)` style numbered lists, same shape
-   as bullets.
-4. `TableClassifier` — blocks where every line splits into the same number
-   of whitespace-aligned columns (2+ columns).
-5. `ParagraphClassifier` — fallback; always matches.
-
-Leaf text (heading text, list item text, table cells, paragraphs) is run
-through an ordered `InlineTransformer` pipeline — `UrlLinkifier` by default,
-wrapping bare URLs in `[url](url)` — before being assembled into Markdown.
-
-## Testing
-
-```bash
-composer test
-```
+See [CONTRIBUTING.md](CONTRIBUTING.md). Changes are listed in the
+[changelog](CHANGELOG.md).
 
 ## License
 
-MIT
+[MIT](LICENSE)

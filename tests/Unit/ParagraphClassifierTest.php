@@ -32,6 +32,6 @@ final class ParagraphClassifierTest extends TestCase
 
         $result = $classifier->classify(new Block(['anything']), $renderer);
 
-        self::assertNotNull($result);
+        self::assertSame('anything', $result);
     }
 }

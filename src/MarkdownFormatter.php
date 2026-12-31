@@ -15,9 +15,17 @@ use Freepeace13\Flatdown\Support\TextNormalizer;
 
 final class MarkdownFormatter
 {
-    /** @param BlockClassifier[] $classifiers */
-    public function __construct(private readonly array $classifiers = [])
+    /** @var BlockClassifier[] */
+    private readonly array $classifiers;
+
+    /**
+     * @param BlockClassifier[]|null $classifiers tried in order, first match
+     *        wins; null uses the default chain. Blocks that no classifier
+     *        claims are dropped, so end a custom chain with ParagraphClassifier.
+     */
+    public function __construct(?array $classifiers = null)
     {
+        $this->classifiers = $classifiers ?? self::defaultClassifiers();
     }
 
     /** Returns the default classifier chain described in the README. */

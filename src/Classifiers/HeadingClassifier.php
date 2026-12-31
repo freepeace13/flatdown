@@ -21,12 +21,18 @@ final class HeadingClassifier implements BlockClassifier
     {
         $lines = $block->lines;
 
-        // Case A: single-line block that looks like a heading.
-        if (count($lines) === 1 && HeadingHeuristics::looksLikeHeading($lines[0])) {
-            return '## ' . $this->inline->format($lines[0]);
+        // Case A: single-line block that looks like a heading. Directly under
+        // another heading there is no blank line to set it apart, so the
+        // stricter casing check applies.
+        if (count($lines) === 1) {
+            $isHeading = $block->followsHeading
+                ? HeadingHeuristics::looksLikeHeadingWithoutBreak($lines[0])
+                : HeadingHeuristics::looksLikeHeading($lines[0]);
+
+            return $isHeading ? '## ' . $this->inline->format($lines[0]) : null;
         }
 
-        if (count($lines) <= 1) {
+        if ($lines === []) {
             return null;
         }
 
@@ -49,7 +55,7 @@ final class HeadingClassifier implements BlockClassifier
         }
 
         $heading = '## ' . $this->inline->format($firstLine);
-        $rest = $renderer->render(new Block(array_slice($lines, 1)));
+        $rest = $renderer->render(new Block(array_slice($lines, 1), followsHeading: true));
 
         if ($rest === '') {
             return $heading;

@@ -9,6 +9,7 @@ use Freepeace13\Flatdown\BlockClassifier;
 use Freepeace13\Flatdown\BlockRenderer;
 use Freepeace13\Flatdown\Inline\InlineFormatter;
 use Freepeace13\Flatdown\Support\ListLine;
+use Freepeace13\Flatdown\Support\ListRenderer;
 
 final class BulletListClassifier implements BlockClassifier
 {
@@ -18,36 +19,18 @@ final class BulletListClassifier implements BlockClassifier
 
     public function classify(Block $block, BlockRenderer $renderer): ?string
     {
-        $lines = $block->lines;
-        $bulletStart = ListLine::findFirstMatchIndex($lines, ListLine::isBulletLine(...));
+        $start = ListLine::findFirstMatchIndex($block->lines, ListLine::isBulletLine(...));
 
-        if ($bulletStart === null) {
+        if ($start === null) {
             return null;
         }
 
-        $leadingLines = array_slice($lines, 0, $bulletStart);
+        $otherStart = ListLine::findFirstMatchIndex($block->lines, ListLine::isNumberedLine(...));
 
-        $items = ListLine::groupItems(
-            $lines,
-            $bulletStart,
-            static function (string $line): ?array {
-                $text = ListLine::matchBullet($line);
-
-                return $text === null ? null : ['marker' => null, 'text' => $text];
-            }
-        );
-
-        $renderedItems = implode("\n", array_map(
-            fn (array $item): string => '- ' . $this->inline->format($item['text']),
-            $items
-        ));
-
-        if ($leadingLines === []) {
-            return $renderedItems;
+        if ($otherStart !== null && $otherStart < $start) {
+            return null; // NumberedListClassifier owns the outer list
         }
 
-        $context = $this->inline->format(implode(' ', $leadingLines));
-
-        return $context . "\n\n" . $renderedItems;
+        return ListRenderer::render($block->lines, $start, $this->inline);
     }
 }

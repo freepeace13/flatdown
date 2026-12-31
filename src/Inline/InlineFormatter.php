@@ -13,7 +13,7 @@ final class InlineFormatter
 
     public static function default(): self
     {
-        return new self([new UrlLinkifier()]);
+        return new self([new UrlLinkifier(), new HtmlEscaper()]);
     }
 
     public function format(string $text): string

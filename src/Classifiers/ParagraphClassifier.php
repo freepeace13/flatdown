@@ -15,7 +15,7 @@ final class ParagraphClassifier implements BlockClassifier
     {
     }
 
-    public function classify(Block $block, BlockRenderer $renderer): ?string
+    public function classify(Block $block, BlockRenderer $renderer): string
     {
         return $this->inline->format(implode(' ', $block->lines));
     }

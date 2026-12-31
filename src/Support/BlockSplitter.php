@@ -11,7 +11,7 @@ final class BlockSplitter
     /** @return Block[] */
     public static function split(string $text): array
     {
-        $chunks = preg_split('/\n\s*\n/', $text);
+        $chunks = preg_split('/\n\s*\n/', $text) ?: [];
 
         $blocks = [];
 
@@ -21,7 +21,9 @@ final class BlockSplitter
                 static fn (string $line): bool => $line !== ''
             ));
 
-            $blocks[] = new Block($lines);
+            if ($lines !== []) {
+                $blocks[] = new Block($lines);
+            }
         }
 
         return $blocks;
