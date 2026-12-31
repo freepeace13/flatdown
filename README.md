@@ -1,6 +1,7 @@
 # flatdown
 
 [![tests](https://github.com/freepeace13/flatdown/actions/workflows/tests.yml/badge.svg)](https://github.com/freepeace13/flatdown/actions/workflows/tests.yml)
+[![Packagist version](https://img.shields.io/packagist/v/freepeace13/flatdown.svg)](https://packagist.org/packages/freepeace13/flatdown)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Turn flat, positionless text into structured Markdown.
